@@ -52,4 +52,4 @@ jobs:
         env:
           HOST: ${{ secrets.EC2_HOST }}
           USER_NAME: ${{ secrets.EC2_USER }}
-        run: ssh -i ~/.ssh/deploy_key "$USER_NAME@$HOST" "bash ~/deploy.sh"
+run: ssh -i ~/.ssh/deploy_key "$USER_NAME@$HOST" "bash /var/www/nextjs-ssr-site/deploy.sh"
