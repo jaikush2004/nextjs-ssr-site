@@ -1,5 +1,5 @@
-#!/bin/bash
 
+#!/bin/bash
 set -e
 
 APP_DIR="/var/www/nextjs-ssr-site"
@@ -9,24 +9,34 @@ echo "Starting deployment..."
 
 cd "$APP_DIR"
 
-if [ ! -f "server.js" ]; then
-    echo "server.js not found!"
+git fetch origin main
+git reset --hard origin/main
+
+npm ci
+npm run build
+
+if [ ! -f ".next/standalone/server.js" ]; then
+    echo "Standalone server not found!"
     exit 1
 fi
 
-if [ ! -d ".next/static" ]; then
-    echo "Static assets not found!"
-    exit 1
+mkdir -p .next/standalone/.next
+
+rm -rf .next/standalone/.next/static
+cp -r .next/static .next/standalone/.next/static
+
+if [ -d public ]; then
+    rm -rf .next/standalone/public
+    cp -r public .next/standalone/public
 fi
 
-if pm2 describe "$APP_NAME" >/dev/null 2>&1; then
-    pm2 reload ecosystem.config.js --update-env
-else
-    pm2 start ecosystem.config.js
-fi
-
+pm2 startOrReload ecosystem.config.js --update-env
 pm2 save
 
-echo "Deployment successful!"
+sleep 3
 
+curl -f http://127.0.0.1:3000/api/health
+
+echo "Deployment successful!"
 pm2 status
+
