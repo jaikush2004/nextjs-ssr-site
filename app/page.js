@@ -74,10 +74,10 @@ $ _`}</pre>
         <div className="container">
           <div className="section-head">
             <div>
-              <h2 className="section-title">Featured projects</h2>
+              <h2 className="section-title">Featured projectss</h2>
               <p className="section-sub">Real setups on AWS, Linux and CI/CD.</p>
             </div>
-            <Link href="/projects" className="link-arrow">All projects &rarr;</Link>
+            <Link href="/projects" className="link-arrow">All projectss &rarr;</Link>
           </div>
           <div className="grid grid-3">
             {projects.slice(0, 3).map((p) => <ProjectCard key={p.slug} project={p} />)}
