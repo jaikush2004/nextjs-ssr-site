@@ -9,7 +9,7 @@ export const metadata = {
 export default function AboutPage() {
   return (
     <section className="container page">
-      <h1 className="page-title">About me</h1>
+      <h1 className="page-title">About Me</h1>
       <p className="page-sub">{site.title} based in {site.location}.</p>
 
       <div className="two-col">
