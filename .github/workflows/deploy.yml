@@ -1,59 +1,57 @@
-
-name: CI/CD - Next.js SSR to EC2
+name: Build Gzip & Deploy Next.js SSR
 
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
-concurrency:
-  group: production-deploy
-  cancel-in-progress: false
-
 jobs:
-  build:
-    name: CI - Install and Build
+  build-and-deploy:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_ID: ${{ github.sha }}
+      RELEASE_FILE: release-${{ github.sha }}.tar.gz
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build
-        run: npm run build
-
-  deploy:
-    name: CD - Deploy to EC2
-    needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Prepare SSH
-        env:
-          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
-          HOST: ${{ secrets.EC2_HOST }}
+      - name: Install and build standalone output
         run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          npm ci
+          npm run build
 
-      - name: Run deploy script on the server
-        env:
-          HOST: ${{ secrets.EC2_HOST }}
-          USER_NAME: ${{ secrets.EC2_USER }}
+      - name: Pack gzip release archive
         run: |
-          ssh -i ~/.ssh/deploy_key "$USER_NAME@$HOST" "bash /var/www/nextjs-ssr-site/deploy.sh"
+          tar -czf "${RELEASE_FILE}" .next/standalone .next/static public
 
+      - name: Upload gzip archive to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          source: ${{ env.RELEASE_FILE }}
+          target: ${{ vars.UPLOAD_DIR }}
+
+      - name: Execute server deploy script
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: |
+            UPLOAD_DIR="${{ vars.UPLOAD_DIR }}" \
+            RELEASE_FILE="${{ env.RELEASE_FILE }}" \
+            RELEASES_DIR="${{ vars.RELEASES_DIR }}" \
+            CURRENT_LINK="${{ vars.CURRENT_LINK }}" \
+            RELEASE_ID="${{ env.RELEASE_ID }}" \
+            APP_NAME="${{ vars.APP_NAME }}" \
+            APP_PORT="${{ vars.APP_PORT }}" \
+            bash "${{ vars.DEPLOY_SCRIPT }}"
