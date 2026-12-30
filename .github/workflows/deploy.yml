@@ -82,6 +82,22 @@ jobs:
           APP_NAME: ${{ vars.APP_NAME }}
           APP_PORT: ${{ vars.APP_PORT }}
         run: |
-          ssh -i ~/.ssh/deploy_key \
-            "${SERVER_USER}@${SERVER_HOST}" \
-            "UPLOAD_DIR='${UPLOAD_DIR}' RELEASE_FILE='${RELEASE_FILE}' RELEASES_DIR='${RELEASES_DIR}' CURRENT_LINK='${CURRENT_LINK}' RELEASE_ID='${RELEASE_ID}' APP_NAME='${APP_NAME}' APP_PORT='${APP_PORT}' bash '${DEPLOY_SCRIPT}' '${RELEASE_FILE}' '${RELEASE_ID}'"
+          export DEPLOY_SCRIPT="$(printf '%s' "$DEPLOY_SCRIPT" | tr -cd '[:print:]' | xargs)"
+          export UPLOAD_DIR="$(printf '%s' "$UPLOAD_DIR" | tr -cd '[:print:]' | xargs)"
+          export RELEASES_DIR="$(printf '%s' "$RELEASES_DIR" | tr -cd '[:print:]' | xargs)"
+          export CURRENT_LINK="$(printf '%s' "$CURRENT_LINK" | tr -cd '[:print:]' | xargs)"
+          export APP_NAME="$(printf '%s' "$APP_NAME" | tr -cd '[:print:]' | xargs)"
+          export APP_PORT="$(printf '%s' "$APP_PORT" | tr -cd '[:print:]' | xargs)"
+          export RELEASE_FILE="$(printf '%s' "$RELEASE_FILE" | tr -cd '[:print:]' | xargs)"
+          export RELEASE_ID="$(printf '%s' "$RELEASE_ID" | tr -cd '[:print:]' | xargs)"
+
+          ssh -T -i ~/.ssh/deploy_key "${SERVER_USER}@${SERVER_HOST}" \
+            env \
+              UPLOAD_DIR="$UPLOAD_DIR" \
+              RELEASE_FILE="$RELEASE_FILE" \
+              RELEASES_DIR="$RELEASES_DIR" \
+              CURRENT_LINK="$CURRENT_LINK" \
+              RELEASE_ID="$RELEASE_ID" \
+              APP_NAME="$APP_NAME" \
+              APP_PORT="$APP_PORT" \
+              bash "$DEPLOY_SCRIPT" "$RELEASE_FILE" "$RELEASE_ID"
