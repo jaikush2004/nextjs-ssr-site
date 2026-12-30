@@ -1,10 +1,10 @@
-
 name: Build Gzip & Deploy Next.js SSR
 
 on:
   push:
     branches:
       - main
+
   workflow_dispatch:
 
 permissions:
@@ -67,24 +67,21 @@ jobs:
           SERVER_USER: ${{ secrets.SERVER_USER }}
           UPLOAD_DIR: ${{ vars.UPLOAD_DIR }}
         run: |
-          test -n "$UPLOAD_DIR"
           scp -i ~/.ssh/deploy_key \
-            -o IdentitiesOnly=yes \
-            "$RELEASE_FILE" \
-            "$SERVER_USER@$SERVER_HOST:$UPLOAD_DIR/$RELEASE_FILE"
+            "${RELEASE_FILE}" \
+            "${SERVER_USER}@${SERVER_HOST}:${UPLOAD_DIR}/${RELEASE_FILE}"
 
-     - name: Execute server-side deployment script
-     env:
-       SERVER_HOST: ${{ secrets.SERVER_HOST }}
-       SERVER_USER: ${{ secrets.SERVER_USER }}
-       DEPLOY_SCRIPT: ${{ vars.DEPLOY_SCRIPT }}
-       UPLOAD_DIR: ${{ vars.UPLOAD_DIR }}
-       RELEASES_DIR: ${{ vars.RELEASES_DIR }}
-       CURRENT_LINK: ${{ vars.CURRENT_LINK }}
-       APP_NAME: ${{ vars.APP_NAME }}
-       APP_PORT: ${{ vars.APP_PORT }}
-     run: |
-       ssh -i ~/.ssh/deploy_key \
-         "${SERVER_USER}@${SERVER_HOST}" \
-         "UPLOAD_DIR='${UPLOAD_DIR}' RELEASE_FILE='${RELEASE_FILE}' RELEASES_DIR='${RELEASES_DIR}' CURRENT_LINK='${CURRENT_LINK}' RELEASE_ID='${RELEASE_ID}' APP_NAME='${APP_NAME}' APP_PORT='${APP_PORT}' bash '${DEPLOY_SCRIPT}' '${RELEASE_FILE}' '${RELEASE_ID}'"
-
+      - name: Execute server-side deployment script
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          DEPLOY_SCRIPT: ${{ vars.DEPLOY_SCRIPT }}
+          UPLOAD_DIR: ${{ vars.UPLOAD_DIR }}
+          RELEASES_DIR: ${{ vars.RELEASES_DIR }}
+          CURRENT_LINK: ${{ vars.CURRENT_LINK }}
+          APP_NAME: ${{ vars.APP_NAME }}
+          APP_PORT: ${{ vars.APP_PORT }}
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            "${SERVER_USER}@${SERVER_HOST}" \
+            "UPLOAD_DIR='${UPLOAD_DIR}' RELEASE_FILE='${RELEASE_FILE}' RELEASES_DIR='${RELEASES_DIR}' CURRENT_LINK='${CURRENT_LINK}' RELEASE_ID='${RELEASE_ID}' APP_NAME='${APP_NAME}' APP_PORT='${APP_PORT}' bash '${DEPLOY_SCRIPT}' '${RELEASE_FILE}' '${RELEASE_ID}'"
