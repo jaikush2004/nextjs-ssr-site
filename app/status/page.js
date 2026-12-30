@@ -50,9 +50,7 @@ export default function StatusPage() {
       <p className="page-sub">
         This page is rendered on the server for every request. After each deployment you can see the new commit here.
       </p>
- <p className="page-sub">
-        This page is rendered on the server for every request. After each deployment you can see the new commit here.
-      </p>
+
       <div className="card">
         <h3>Deployment</h3>
         {deploy ? (
